@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UnsaNi — design preview</title>
+<style>
+  /* ============ Base ============ */
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    background: #e9edf1;
+    color: #1a1f24;
+  }
+  .page { max-width: 1180px; margin: 0 auto; padding: 32px 20px 72px; }
+  .page-head h1 { font-size: 28px; margin: 0 0 4px; }
+  .page-head p { margin: 0; color: #3d4752; }
+
+  .block { margin-top: 52px; }
+  .block > h2 { font-size: 22px; margin: 0 0 4px; }
+  .block > .desc { margin: 0 0 8px; color: #3d4752; max-width: 70ch; }
+  .row-title { font-size: 17px; font-weight: 700; margin: 28px 0 10px; }
+  .row-title span { font-weight: 400; color: #3d4752; }
+
+  /* Light and dark panels side by side (stacked on narrow screens) */
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+    gap: 16px;
+  }
+  .panel {
+    position: relative;
+    background: var(--page);
+    color: var(--text);
+    border: 1px solid var(--panel-border);
+    border-radius: 14px;
+    padding: 44px 24px 28px;
+  }
+  .panel::before {
+    content: attr(data-label);
+    position: absolute; top: 12px; left: 16px;
+    font-size: 13px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  /* ============ Theme colors ============ */
+  /* All text colors pass WCAG AA (4.5:1) on their backgrounds. */
+  .theme-light {
+    color-scheme: light;
+    --page: #f7f8fa;        --panel-border: #d9dfe5;
+    --text: #1a1f24;        --muted: #4a5560;
+    --box: #ffffff;         --box-border: #d3dae1;
+    --shadow: 0 6px 24px rgba(20, 30, 40, .12), 0 1px 3px rgba(20, 30, 40, .08);
+    --accent: #15803D;      --accent-hover: #166534;  --on-accent: #ffffff;
+    --soft: #eef3f5;        --soft-hover: #e2eaee;    --soft-border: #d0dbe1;
+    --divider: #e4e9ee;     --mark: #bbf7d0;          --skeleton: #e1e7ec;
+    --focus: #15803D;       --toolbar: #eef1f3;
+    --icon-bg: #15803D;     --icon-fg: #ffffff;
+  }
+  .theme-dark {
+    color-scheme: dark;
+    --page: #14181c;        --panel-border: #2a3138;
+    --text: #eef1f4;        --muted: #b4bec8;
+    --box: #1f252b;         --box-border: #37414a;
+    --shadow: 0 8px 28px rgba(0, 0, 0, .45), 0 1px 3px rgba(0, 0, 0, .4);
+    --accent: #4ADE80;      --accent-hover: #86efac;  --on-accent: #052e16;
+    --soft: #2a3239;        --soft-hover: #333c44;    --soft-border: #3b454f;
+    --divider: #323a42;     --mark: #14532d;          --skeleton: #2f373f;
+    --focus: #4ADE80;       --toolbar: #2b3035;
+    --icon-bg: #4ADE80;     --icon-fg: #052e16;
+  }
+
+  /* ============ Sample lesson ============ */
+  .lesson { font-size: 17px; line-height: 1.7; max-width: 62ch; }
+  .lesson h3 { font-size: 20px; margin: 0 0 8px; }
+  .lesson > p { margin: 0 0 14px; }
+  .lesson mark {
+    background: var(--mark); color: var(--text);
+    padding: 1px 2px; border-radius: 3px;
+  }
+  .lesson .un-box { margin: 4px 0 18px; }
+
+  /* ============ The UnsaNi box ============ */
+  .un-box {
+    position: relative;
+    width: 320px; max-width: 100%;
+    padding: 14px 16px 12px;
+    background: var(--box); color: var(--text);
+    border: 1px solid var(--box-border);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    font-size: 15px; line-height: 1.5;
+    text-align: left;
+  }
+  /* small arrow pointing up at the highlighted word */
+  .un-box.has-arrow { margin-top: 12px; }
+  .un-box.has-arrow::before {
+    content: "";
+    position: absolute; top: -8px; left: 44px;
+    width: 14px; height: 14px;
+    background: var(--box);
+    border-top: 1px solid var(--box-border);
+    border-left: 1px solid var(--box-border);
+    border-top-left-radius: 3px;
+    transform: rotate(45deg);
+  }
+
+  /* 1. word + part of speech + close */
+  .un-head { display: flex; align-items: flex-start; gap: 8px; }
+  .un-title {
+    flex: 1; min-width: 0;
+    display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px;
+  }
+  .un-word {
+    margin: 0;
+    font-size: 22px; font-weight: 700; line-height: 1.3;
+    overflow-wrap: anywhere; hyphens: auto;
+  }
+  .un-pos { font-size: 15px; font-style: italic; color: var(--muted); }
+  .un-close {
+    flex: none;
+    width: 32px; height: 32px; margin: -3px -6px 0 0;
+    display: grid; place-items: center;
+    border: 0; border-radius: 8px;
+    background: transparent; color: var(--muted);
+    cursor: pointer;
+  }
+  .un-close:hover { background: var(--soft); color: var(--text); }
+
+  /* 2. pronunciation */
+  .un-say {
+    display: flex; flex-wrap: wrap; align-items: center;
+    gap: 8px 10px; margin-top: 6px;
+  }
+  .un-ipa { margin-right: auto; min-width: 0; font-size: 16px; color: var(--muted); overflow-wrap: anywhere; }
+  .un-say-btns { display: flex; gap: 6px; }
+
+  /* buttons */
+  .un-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 34px; padding: 0 12px;
+    border: 1px solid var(--soft-border); border-radius: 8px;
+    background: var(--soft); color: var(--text);
+    font: inherit; font-size: 15px; font-weight: 600;
+    cursor: pointer;
+  }
+  .un-btn:hover { background: var(--soft-hover); }
+  .un-btn svg { flex: none; }
+  .un-btn.primary { background: var(--accent); border-color: transparent; color: var(--on-accent); height: 36px; padding: 0 14px; }
+  .un-btn.primary:hover { background: var(--accent-hover); }
+  .un-box button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+  /* 3. meaning — the biggest, easiest text */
+  .un-meaning { margin: 12px 0 0; font-size: 18px; line-height: 1.5; }
+
+  /* 4. translations */
+  .un-section { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--divider); }
+  .un-trans { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; }
+  .un-trans dt { font-weight: 600; color: var(--muted); }
+  .un-trans dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+  .un-none { color: var(--muted); font-style: italic; }
+
+  /* 5. similar words */
+  .un-label { margin: 12px 0 6px; font-weight: 600; color: var(--muted); }
+  .un-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .un-chips li {
+    max-width: 100%; padding: 2px 10px;
+    background: var(--soft); border: 1px solid var(--soft-border); border-radius: 999px;
+    overflow-wrap: anywhere;
+  }
+
+  /* 6. save + brand */
+  .un-foot {
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 12px;
+    margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--divider);
+  }
+  .un-foot.no-line { border-top: 0; padding-top: 0; }
+  .un-brand { margin-left: auto; font-size: 13px; font-weight: 800; letter-spacing: -.01em; color: var(--text); }
+  .un-brand .acc { color: var(--accent); }
+
+  /* ============ States ============ */
+  .un-status { margin: 8px 0 12px; color: var(--muted); }
+  .sk {
+    display: block; height: 12px; border-radius: 6px;
+    background: var(--skeleton);
+    animation: un-pulse 1.6s ease-in-out infinite;
+  }
+  .sk.tall { height: 16px; }
+  .sk + .sk { margin-top: 8px; }
+  .sk-gap { height: 14px; }
+  @keyframes un-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
+  @media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
+
+  .un-msg { display: flex; gap: 12px; align-items: flex-start; margin-top: 10px; }
+  .un-msg-icon {
+    flex: none; width: 36px; height: 36px; border-radius: 50%;
+    display: grid; place-items: center;
+    background: var(--soft); color: var(--accent);
+  }
+  .un-msg-title { margin: 4px 0 0; font-size: 18px; font-weight: 600; line-height: 1.4; }
+  .un-msg-text { margin: 4px 0 0; color: var(--muted); }
+
+  /* ============ Logos ============ */
+  .logo-list { display: grid; gap: 26px; }
+  .logo { font-size: 36px; font-weight: 800; line-height: 1.2; letter-spacing: -.01em; }
+  .logo .acc { color: var(--accent); }
+  .caption { margin: 4px 0 0; font-size: 15px; color: var(--muted); }
+
+  /* ============ Icons ============ */
+  .icon-row { display: flex; align-items: flex-end; gap: 22px; flex-wrap: wrap; }
+  .icon-row figure { margin: 0; display: grid; justify-items: center; gap: 6px; }
+  .icon-row figcaption { font-size: 13px; color: var(--muted); }
+  .icon-name { margin: 22px 0 10px; font-weight: 700; }
+  .icon-name:first-child { margin-top: 0; }
+  .toolbar {
+    display: flex; align-items: center; gap: 14px;
+    height: 36px; padding: 0 12px; border-radius: 8px;
+    background: var(--toolbar);
+  }
+  .toolbar .fake { width: 16px; height: 16px; border-radius: 50%; background: var(--skeleton); }
+  .toolbar .sep { width: 1px; height: 18px; background: var(--soft-border); }
+</style>
+</head>
+<body>
+
+<!-- Icon drawings, reused below -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <!-- icon colors come from --icon-bg / --icon-fg (light: #15803D + white, dark: #4ADE80 + dark green) -->
+    <symbol id="icon-u" viewBox="0 0 16 16">
+      <rect width="16" height="16" rx="3.5" style="fill:var(--icon-bg)"/>
+      <path d="M5 3.75V8.4a3 3 0 0 0 6 0V3.75" fill="none" style="stroke:var(--icon-fg)" stroke-width="2.2"/>
+    </symbol>
+    <symbol id="icon-q" viewBox="0 0 16 16">
+      <rect width="16" height="16" rx="3.5" style="fill:var(--icon-bg)"/>
+      <path d="M5.6 5.4a2.4 2.4 0 1 1 3.3 2.2C8.35 7.85 8 8.3 8 9v.3" fill="none" style="stroke:var(--icon-fg)" stroke-width="1.9" stroke-linecap="round"/>
+      <circle cx="8" cy="12.3" r="1.2" style="fill:var(--icon-fg)"/>
+    </symbol>
+    <!-- small UI icons -->
+    <symbol id="i-close" viewBox="0 0 16 16">
+      <path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-speaker" viewBox="0 0 16 16">
+      <path d="M2.5 6h2.2L8 3.2v9.6L4.7 10H2.5z" fill="currentColor"/>
+      <path d="M10.4 5.6a3.4 3.4 0 0 1 0 4.8M12.3 3.8a6 6 0 0 1 0 8.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-slow" viewBox="0 0 16 16">
+      <path d="M2.5 6h2.2L8 3.2v9.6L4.7 10H2.5z" fill="currentColor"/>
+      <path d="M10.4 5.6a3.4 3.4 0 0 1 0 4.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-save" viewBox="0 0 16 16">
+      <path d="M4 2.5h8v11l-4-2.8-4 2.8z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-search" viewBox="0 0 16 16">
+      <circle cx="7" cy="7" r="4.2" fill="none" stroke="currentColor" stroke-width="1.7"/>
+      <path d="M10.2 10.2L13.5 13.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-offline" viewBox="0 0 16 16">
+      <path d="M1.8 6.2a9 9 0 0 1 12.4 0M4 8.6a5.8 5.8 0 0 1 8 0M6.2 11a2.6 2.6 0 0 1 3.6 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M2.5 2.5l11 11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-retry" viewBox="0 0 16 16">
+      <path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5v3h-3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+  </defs>
+</svg>
+
+<main class="page">
+
+  <header class="page-head">
+    <h1>UnsaNi — design preview</h1>
+    <p>Design only. The buttons don't work yet, and the translations are placeholders. Every example is shown in light and dark.</p>
+  </header>
+
+  <!-- ===================================================== -->
+  <section class="block">
+    <h2>1. In a lesson</h2>
+    <p class="desc">You select the word "outlier", and the box appears just below it. In the real extension, the box will float over the page instead of pushing the text down.</p>
+
+    <div class="pair">
+      <!-- LIGHT -->
+      <div class="panel theme-light" data-label="Light">
+        <article class="lesson">
+          <h3>Measures of center</h3>
+          <p>When you summarize a dataset, the mean and the median are two common ways to describe its center. The mean adds all the values and divides by how many there are. The median is the middle value after you sort the data.</p>
+          <p>An <mark>outlier</mark> can change the mean a lot, but the median usually stays almost the same.</p>
+
+          <div class="un-box has-arrow" role="dialog" aria-label="Meaning of outlier">
+            <div class="un-head">
+              <div class="un-title"><h4 class="un-word">outlier</h4><span class="un-pos">noun</span></div>
+              <button class="un-close" type="button" aria-label="Close"><svg width="16" height="16"><use href="#i-close"/></svg></button>
+            </div>
+            <div class="un-say">
+              <span class="un-ipa">/ˈaʊt.laɪ.ər/</span>
+              <div class="un-say-btns">
+                <button class="un-btn" type="button"><svg width="16" height="16"><use href="#i-speaker"/></svg>Listen</button>
+                <button class="un-btn" type="button"><svg width="16" height="16"><use href="#i-slow"/></svg>Slow</button>
+              </div>
+            </div>
+            <p class="un-meaning">A value that is very far from the other values in a set of data.</p>
+            <div class="un-section">
+              <dl class="un-trans">
+                <dt>Bisaya</dt><dd>[Bisaya translation here]</dd>
+                <dt>Tagalog</dt><dd>[Tagalog translation here]</dd>
+              </dl>
+              <p class="un-label">Similar words</p>
+              <ul class="un-chips"><li>anomaly</li><li>extreme value</li><li>unusual value</li></ul>
+            </div>
+            <div class="un-foot">
+              <button class="un-btn primary" type="button"><svg width="16" height="16"><use href="#i-save"/></svg>Save word</button>
+              <span class="un-brand">Unsa<span class="acc">Ni</span></span>
+            </div>
+          </div>
+
+          <p>That is why analysts often check for unusual values before they choose which measure to report.</p>
+        </article>
+      </div>
+
+      <!-- DARK -->
+      <div class="panel theme-dark" data-label="Dark">
+        <article class="lesson">
+          <h3>Measures of center</h3>
+          <p>When you summarize a dataset, the mean and the median are two common ways to describe its center. The mean adds all the values and divides by how many there are. The median is the middle value after you sort the data.</p>
+          <p>An <mark>outlier</mark> can change the mean a lot, but the median usually stays almost the same.</p>
+
+          <div class="un-box has-arrow" role="dialog" aria-label="Meaning of outlier">
+            <div class="un-head">
+              <div class="un-title"><h4 class="un-word">outlier</h4><span class="un-pos">noun</span></div>
+              <button class="un-close" type="button" aria-label="Close"><svg width="16" height="16"><use href="#i-close"/></svg></button>
+            </div>
+            <div class="un-say">
+              <span class="un-ipa">/ˈaʊt.laɪ.ər/</span>
+              <div class="un-say-btns">
+                <button class="un-btn" type="button"><svg width="16" height="16"><use href="#i-speaker"/></svg>Listen</button>
+                <button class="un-btn" type="button"><svg width="16" height="16"><use href="#i-slow"/></svg>Slow</button>
+              </div>
+            </div>
+            <p class="un-meaning">A value that is very far from the other values in a set of data.</p>
+            <div class="un-section">
+              <dl class="un-trans">
+                <dt>Bisaya</dt><dd>[Bisaya translation here]</dd>
+                <dt>Tagalog</dt><dd>[Tagalog translation here]</dd>
+              </dl>
+              <p class="un-label">Similar words</p>
+              <ul class="un-chips"><li>anomaly</li><li>extreme value</li><li>unusual value</li></ul>
+            </div>
+            <div class="un-foot">
+              <button class="un-btn primary" type="button"><svg width="16" height="16"><use href="#i-save"/></svg>Save word</button>
+              <span class="un-brand">Unsa<span class="acc">Ni</span></span>
+            </div>
+          </div>
+
+          <p>That is why analysts often check for unusual values before they choose which measure to report.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================== -->
+  <section class="block">
+    <h2>2. The four states</h2>
+    <p class="desc">What the box shows while it works, when it succeeds, and when something goes wrong.</p>
+
+    <!-- LOADING -->
+    <h3 class="row-title">Loading <span>— while UnsaNi looks up the word</span></h3>
+    <div class="pair">
+      <div class="panel theme-light" data-label="Light">
+        <div class="un-box" role="dialog" aria-label="Looking up outlier" aria-busy="true">
+          <div class="un-head">
+            <div class="un-title"><h4 class="un-word">outlier</h4></div>
+            <button class="un-close" type="button" aria-label="Close"><svg width="16" height="16"><use href="#i-close"/></svg></button>
+          </div>
+          <p class="un-status" role="status">Looking up “outlier”…</p>
+          <span class="sk" style="width:42%"></span>
+          <div class="sk-gap"></div>
+          <span class="sk tall" style="width:100%"></span>
+          <span class="sk tall" style="width:88%"></span>
+          <span class="sk tall" style="width:55%"></span>
+          <div class="un-section">
+            <span class="sk" style="width:70%"></span>
+            <span class="sk" style="width:62%"></span>
+          </div>
+          <div class="un-foot no-line"><span class="un-brand">Unsa<span class="acc">Ni</span></span></div>
+        </div>
+      </div>
+      <div class="panel theme-dark" data-label="Dark">
+        <div class="un-box" role="dialog" aria-label="Looking up outlier" aria-busy="true">
+          <div class="un-head">
+            <div class="un-title"><h4 class="un-word">outlier</h4></div>
+            <button class="un-close" type="button" aria-label="Close"><svg width="16" height="16"><use href="#i-close"/></svg></button>
+          </div>
+          <p class="un-status" role="status">Looking up “outlier”…</p>
+          <span class="sk" style="width:42%"></span>
+          <div class="sk-gap"></div>
+          <span class="sk tall" style="width:100%"></span>
+          <span class="sk tall" style="width:88%"></span>
+          <span class="sk tall" style="width:55%"></span>
+          <div class="un-section">
+            <span class="sk" style="width:70%"></span>
+            <span class="sk" style="width:62%"></span>
+          </div>
+          <div class="un-foot no-line"><span class="un-brand">Unsa<span class="acc">Ni</span></span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FOUND -->
+    <h3 class="row-title">Word found <span>— the full box</span></h3>
+    <div class="pair">
+      <div class="panel theme-light" data-label="Light">
+        <div class="un-box" role="dialog" aria-label="Meaning of outlier">
+          <div class="un-head">
+            <div class="un-title"><h4 class="un-word">outlier</h4><span class="un-pos">noun</span></div>
+            <button class="un-close" type="button" aria-label="Close"><svg width="16" height="16"><use href="#i-close"/></svg></button>
+          </div>
+          <div class="un-say">
+            <span class="un-ipa">/ˈaʊt.laɪ.ər/</span>
+            <div class="un-say-btns">
+              <button class="un-btn" type="button"><svg width="16" height="16"><use href="#i-speaker"/></svg>Listen</button>
+              <button class="un-btn" type="button"><svg width="16" height="16"><use href="#i-slow"/></svg>Slow</button>
+            </div>
+          </div>
+          <p class="un-meaning">A value that is very far from the other values in a set of data.</p>
+          <div class="un-section">
+            <dl class="un-trans">
+              <dt>Bisaya</dt><dd>[Bisaya translation here]</dd>
+              <dt>Tagalog</dt><dd>[Tagalog translation here]</dd>
+            </dl>
+            <p class="un-label">Similar words</p>
+            <ul class="un-chips"><li>anomaly</li><li>extreme value</li><li>unusual value</li></ul>
+          </div>
+          <div class="un-foot">
+            <button class="un-btn primary" type="button"><svg width="16" height="16"><use href="#i-save"/></svg>Save word</button>
+            <span class="un-brand">Unsa<span class="acc">Ni</span></span>
+          </div>
+        </div>
+      </div>
+      <div class="panel theme-dark" data-label="Dark">
+        <div class="un-box" role="dialog" aria-label="Meaning of outlier">
+          <div class="un-head">
+            <div class="un-title"><h4 class="un-word">outlier</h4><span class="un-pos">noun</span></div>
+            <button class="un-close" type="button" aria-label="Close"><svg width="16" height="16"><use href="#i-close"/></svg></button>
+          </div>
+          <div class="un-say">
+            <span class="un-ipa">/ˈaʊt.laɪ.ər/</span>
+            <div class="un-say-btns">
+              <button class="un-btn" type="button"><svg width="16" height="16"><use href="#i-speaker"/></svg>Listen</button>
+              <button class="un-btn" type="button"><svg width="16" height="16"><use href="#i-slow"/></svg>Slow</button>
+            </div>
+          </div>
+          <p class="un-meaning">A value that is very far from the other values in a set of data.</p>
+          <div class="un-section">
+            <dl class="un-trans">
+              <dt>Bisaya</dt><dd>[Bisaya translation here]</dd>
+              <dt>Tagalog</dt><dd>[Tagalog translation here]</dd>
+            </dl>
+            <p class="un-label">Similar words</p>
+            <ul class="un-chips"><li>anomaly</li><li>extreme value</li><li>unusual value</li></ul>
+          </div>
+          <div class="un-foot">
+            <button class="un-btn primary" type="button"><svg width="16" height="16"><use href="#i-save"/></svg>Save word</button>
+            <span class="un-brand">Unsa<span class="acc">Ni</span></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- NOT FOUND -->
+    <h3 class="row-title">Word not found <span>— for example, a spelling mistake</span></h3>
+    <div class="pair">
+      <div class="panel theme-light" data-label="Light">
+        <div class="un-box" role="dialog" aria-label="Word not found">
+          <div class="un-head">
+            <div class="un-title"><h4 class="un-word">dataa</h4></div>
+            <button class="un-close" type="button" aria-label="Close"><svg width="16" height="16"><use href="#i-close"/></svg></button>
+          </div>
+          <div class="un-msg">
+            <span class="un-msg-icon"><svg width="18" height="18" aria-hidden="true"><use href="#i-search"/></svg></span>
+            <div>
+              <p class="un-msg-title">Sorry, we couldn't find “dataa”.</p>
+              <p class="un-msg-text">Check the spelling, or select only one word.</p>
+            </div>
+          </div>
+          <div class="un-foot no-line"><span class="un-brand">Unsa<span class="acc">Ni</span></span></div>
+        </div>
+      </div>
+      <div class="panel theme-dark" data-label="Dark">
+        <div class="un-box" role="dialog" aria-label="Word not found">
+          <div class="un-head">
+            <div class="un-title"><h4 class="un-word">dataa</h4></div>
+            <button class="un-close" type="button" aria-label="Close"><svg width="16" height="16"><use href="#i-close"/></svg></button>
+          </div>
+          <div class="un-msg">
+            <span class="un-msg-icon"><svg width="18" height="18" aria-hidden="true"><use href="#i-search"/></svg></span>
+            <div>
+              <p class="un-msg-title">Sorry, we couldn't find “dataa”.</p>
+              <p class="un-msg-text">Check the spelling, or select only one word.</p>
+            </div>
+          </div>
+          <div class="un-foot no-line"><span class="un-brand">Unsa<span class="acc">Ni</span></span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- OFFLINE -->
+    <h3 class="row-title">No internet <span>— UnsaNi can't reach the dictionary</span></h3>
+    <div class="pair">
+      <div class="panel theme-light" data-label="Light">
+        <div class="un-box" role="dialog" aria-label="No internet">
+          <div class="un-head">
+            <div class="un-title"><h4 class="un-word">outlier</h4></div>
+            <button class="un-close" type="button" aria-label="Close"><svg width="16" height="16"><use href="#i-close"/></svg></button>
+          </div>
+          <div class="un-msg">
+            <span class="un-msg-icon"><svg width="18" height="18" aria-hidden="true"><use href="#i-offline"/></svg></span>
+            <div>
+              <p class="un-msg-title">You're offline.</p>
+              <p class="un-msg-text">Connect to the internet and try again.</p>
+            </div>
+          </div>
+          <div class="un-foot no-line">
+            <button class="un-btn primary" type="button"><svg width="16" height="16"><use href="#i-retry"/></svg>Try again</button>
+            <span class="un-brand">Unsa<span class="acc">Ni</span></span>
+          </div>
+        </div>
+      </div>
+      <div class="panel theme-dark" data-label="Dark">
+        <div class="un-box" role="dialog" aria-label="No internet">
+          <div class="un-head">
+            <div class="un-title"><h4 class="un-word">outlier</h4></div>
+            <button class="un-close" type="button" aria-label="Close"><svg width="16" height="16"><use href="#i-close"/></svg></button>
+          </div>
+          <div class="un-msg">
+            <span class="un-msg-icon"><svg width="18" height="18" aria-hidden="true"><use href="#i-offline"/></svg></span>
+            <div>
+              <p class="un-msg-title">You're offline.</p>
+              <p class="un-msg-text">Connect to the internet and try again.</p>
+            </div>
+          </div>
+          <div class="un-foot no-line">
+            <button class="un-btn primary" type="button"><svg width="16" height="16"><use href="#i-retry"/></svg>Try again</button>
+            <span class="un-brand">Unsa<span class="acc">Ni</span></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================== -->
+  <section class="block">
+    <h2>3. Stress tests</h2>
+    <p class="desc">Checks that the box still works with very long content, and with missing content.</p>
+
+    <!-- LONG -->
+    <h3 class="row-title">Long word and long meaning <span>— about 30 words</span></h3>
+    <div class="pair">
+      <div class="panel theme-light" data-label="Light">
+        <div class="un-box" role="dialog" aria-label="Meaning of heteroscedasticity">
+          <div class="un-head">
+            <div class="un-title"><h4 class="un-word">heteroscedasticity</h4><span class="un-pos">noun</span></div>
+            <button class="un-close" type="button" aria-label="Close"><svg width="16" height="16"><use href="#i-close"/></svg></button>
+          </div>
+          <div class="un-say">
+            <span class="un-ipa">/ˌhɛt.ə.roʊ.skə.dæˈstɪs.ə.ti/</span>
+            <div class="un-say-btns">
+              <button class="un-btn" type="button"><svg width="16" height="16"><use href="#i-speaker"/></svg>Listen</button>
+              <button class="un-btn" type="button"><svg width="16" height="16"><use href="#i-slow"/></svg>Slow</button>
+            </div>
+          </div>
+          <p class="un-meaning">A situation in a regression model where the spread of the errors is not the same for all values, so the errors become larger or smaller as the data values change.</p>
+          <div class="un-section">
+            <dl class="un-trans">
+              <dt>Bisaya</dt><dd>[Bisaya translation here]</dd>
+              <dt>Tagalog</dt><dd>[Tagalog translation here]</dd>
+            </dl>
+            <p class="un-label">Similar words</p>
+            <ul class="un-chips"><li>unequal variance</li><li>non-constant variance</li><li>heteroskedasticity</li></ul>
+          </div>
+          <div class="un-foot">
+            <button class="un-btn primary" type="button"><svg width="16" height="16"><use href="#i-save"/></svg>Save word</button>
+            <span class="un-brand">Unsa<span class="acc">Ni</span></span>
+          </div>
+        </div>
+      </div>
+      <div class="panel theme-dark" data-label="Dark">
+        <div class="un-box" role="dialog" aria-label="Meaning of heteroscedasticity">
+          <div class="un-head">
+            <div class="un-title"><h4 class="un-word">heteroscedasticity</h4><span class="un-pos">noun</span></div>
+            <button class="un-close" type="button" aria-label="Close"><svg width="16" height="16"><use href="#i-close"/></svg></button>
+          </div>
+          <div class="un-say">
+            <span class="un-ipa">/ˌhɛt.ə.roʊ.skə.dæˈstɪs.ə.ti/</span>
+            <div class="un-say-btns">
+              <button class="un-btn" type="button"><svg width="16" height="16"><use href="#i-speaker"/></svg>Listen</button>
+              <button class="un-btn" type="button"><svg width="16" height="16"><use href="#i-slow"/></svg>Slow</button>
+            </div>
+          </div>
+          <p class="un-meaning">A situation in a regression model where the spread of the errors is not the same for all values, so the errors become larger or smaller as the data values change.</p>
+          <div class="un-section">
+            <dl class="un-trans">
+              <dt>Bisaya</dt><dd>[Bisaya translation here]</dd>
+              <dt>Tagalog</dt><dd>[Tagalog translation here]</dd>
+            </dl>
+            <p class="un-label">Similar words</p>
+            <ul class="un-chips"><li>unequal variance</li><li>non-constant variance</li><li>heteroskedasticity</li></ul>
+          </div>
+          <div class="un-foot">
+            <button class="un-btn primary" type="button"><svg width="16" height="16"><use href="#i-save"/></svg>Save word</button>
+            <span class="un-brand">Unsa<span class="acc">Ni</span></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MISSING PARTS -->
+    <h3 class="row-title">Missing parts <span>— no pronunciation, no similar words, no translations</span></h3>
+    <div class="pair">
+      <div class="panel theme-light" data-label="Light">
+        <div class="un-box" role="dialog" aria-label="Meaning of dataframe">
+          <div class="un-head">
+            <div class="un-title"><h4 class="un-word">dataframe</h4><span class="un-pos">noun</span></div>
+            <button class="un-close" type="button" aria-label="Close"><svg width="16" height="16"><use href="#i-close"/></svg></button>
+          </div>
+          <!-- no pronunciation row -->
+          <p class="un-meaning">A table of data with rows and columns that you can sort, filter and summarize with code.</p>
+          <div class="un-section">
+            <dl class="un-trans">
+              <dt>Bisaya</dt><dd class="un-none">No translation found</dd>
+              <dt>Tagalog</dt><dd class="un-none">No translation found</dd>
+            </dl>
+            <!-- no similar words -->
+          </div>
+          <div class="un-foot">
+            <button class="un-btn primary" type="button"><svg width="16" height="16"><use href="#i-save"/></svg>Save word</button>
+            <span class="un-brand">Unsa<span class="acc">Ni</span></span>
+          </div>
+        </div>
+      </div>
+      <div class="panel theme-dark" data-label="Dark">
+        <div class="un-box" role="dialog" aria-label="Meaning of dataframe">
+          <div class="un-head">
+            <div class="un-title"><h4 class="un-word">dataframe</h4><span class="un-pos">noun</span></div>
+            <button class="un-close" type="button" aria-label="Close"><svg width="16" height="16"><use href="#i-close"/></svg></button>
+          </div>
+          <!-- no pronunciation row -->
+          <p class="un-meaning">A table of data with rows and columns that you can sort, filter and summarize with code.</p>
+          <div class="un-section">
+            <dl class="un-trans">
+              <dt>Bisaya</dt><dd class="un-none">No translation found</dd>
+              <dt>Tagalog</dt><dd class="un-none">No translation found</dd>
+            </dl>
+            <!-- no similar words -->
+          </div>
+          <div class="un-foot">
+            <button class="un-btn primary" type="button"><svg width="16" height="16"><use href="#i-save"/></svg>Save word</button>
+            <span class="un-brand">Unsa<span class="acc">Ni</span></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================== -->
+  <section class="block">
+    <h2>4. Logo</h2>
+    <p class="desc">The chosen text logo for "UnsaNi".</p>
+    <div class="pair">
+      <div class="panel theme-light" data-label="Light">
+        <div class="logo-list">
+          <div><div class="logo">Unsa<span class="acc">Ni</span></div><p class="caption">Idea A — “Ni” in green (#15803D)</p></div>
+        </div>
+      </div>
+      <div class="panel theme-dark" data-label="Dark">
+        <div class="logo-list">
+          <div><div class="logo">Unsa<span class="acc">Ni</span></div><p class="caption">Idea A — “Ni” in green (#4ADE80)</p></div>
+        </div>
+      </div>
+    </div>
+
+    <h3 class="row-title">Square icon <span>— “U” and “?” compared at Chrome's sizes</span></h3>
+    <div class="pair">
+      <div class="panel theme-light" data-label="Light">
+        <p class="icon-name">Version U</p>
+        <div class="icon-row">
+          <figure><svg width="16" height="16" role="img" aria-label="UnsaNi icon, U, 16px"><use href="#icon-u"/></svg><figcaption>16</figcaption></figure>
+          <figure><svg width="32" height="32" role="img" aria-label="UnsaNi icon, U, 32px"><use href="#icon-u"/></svg><figcaption>32</figcaption></figure>
+          <figure><svg width="48" height="48" role="img" aria-label="UnsaNi icon, U, 48px"><use href="#icon-u"/></svg><figcaption>48</figcaption></figure>
+          <figure><svg width="128" height="128" role="img" aria-label="UnsaNi icon, U, 128px"><use href="#icon-u"/></svg><figcaption>128</figcaption></figure>
+        </div>
+        <p class="icon-name">Version ?</p>
+        <div class="icon-row">
+          <figure><svg width="16" height="16" role="img" aria-label="UnsaNi icon, question mark, 16px"><use href="#icon-q"/></svg><figcaption>16</figcaption></figure>
+          <figure><svg width="32" height="32" role="img" aria-label="UnsaNi icon, question mark, 32px"><use href="#icon-q"/></svg><figcaption>32</figcaption></figure>
+          <figure><svg width="48" height="48" role="img" aria-label="UnsaNi icon, question mark, 48px"><use href="#icon-q"/></svg><figcaption>48</figcaption></figure>
+          <figure><svg width="128" height="128" role="img" aria-label="UnsaNi icon, question mark, 128px"><use href="#icon-q"/></svg><figcaption>128</figcaption></figure>
+        </div>
+        <p class="icon-name">In the toolbar (16px)</p>
+        <div class="toolbar">
+          <span class="fake"></span><span class="fake"></span><span class="sep"></span>
+          <svg width="16" height="16" role="img" aria-label="Version U"><use href="#icon-u"/></svg>
+          <svg width="16" height="16" role="img" aria-label="Version question mark"><use href="#icon-q"/></svg>
+        </div>
+      </div>
+      <div class="panel theme-dark" data-label="Dark">
+        <p class="icon-name">Version U</p>
+        <div class="icon-row">
+          <figure><svg width="16" height="16" role="img" aria-label="UnsaNi icon, U, 16px"><use href="#icon-u"/></svg><figcaption>16</figcaption></figure>
+          <figure><svg width="32" height="32" role="img" aria-label="UnsaNi icon, U, 32px"><use href="#icon-u"/></svg><figcaption>32</figcaption></figure>
+          <figure><svg width="48" height="48" role="img" aria-label="UnsaNi icon, U, 48px"><use href="#icon-u"/></svg><figcaption>48</figcaption></figure>
+          <figure><svg width="128" height="128" role="img" aria-label="UnsaNi icon, U, 128px"><use href="#icon-u"/></svg><figcaption>128</figcaption></figure>
+        </div>
+        <p class="icon-name">Version ?</p>
+        <div class="icon-row">
+          <figure><svg width="16" height="16" role="img" aria-label="UnsaNi icon, question mark, 16px"><use href="#icon-q"/></svg><figcaption>16</figcaption></figure>
+          <figure><svg width="32" height="32" role="img" aria-label="UnsaNi icon, question mark, 32px"><use href="#icon-q"/></svg><figcaption>32</figcaption></figure>
+          <figure><svg width="48" height="48" role="img" aria-label="UnsaNi icon, question mark, 48px"><use href="#icon-q"/></svg><figcaption>48</figcaption></figure>
+          <figure><svg width="128" height="128" role="img" aria-label="UnsaNi icon, question mark, 128px"><use href="#icon-q"/></svg><figcaption>128</figcaption></figure>
+        </div>
+        <p class="icon-name">In the toolbar (16px)</p>
+        <div class="toolbar">
+          <span class="fake"></span><span class="fake"></span><span class="sep"></span>
+          <svg width="16" height="16" role="img" aria-label="Version U"><use href="#icon-u"/></svg>
+          <svg width="16" height="16" role="img" aria-label="Version question mark"><use href="#icon-q"/></svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+</body>
+</html>
