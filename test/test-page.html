@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UnsaNi test page</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 17px/1.7 system-ui, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 20px; }
+  h2 { margin-top: 40px; font-size: 20px; }
+  .note { font-size: 15px; opacity: .8; }
+  input, textarea, [contenteditable] { font: inherit; display: block; width: 100%; margin: 8px 0 16px; padding: 8px; box-sizing: border-box; }
+  [contenteditable] { border: 1px solid gray; border-radius: 4px; }
+  .scroller { height: 160px; overflow: auto; border: 1px solid gray; padding: 8px 12px; }
+  .right { text-align: right; }
+  /* A "rude" website style, to check that the box design can't be broken */
+  * { letter-spacing: .02em; }
+  div, p, span, button, h2 { text-transform: none; }
+  unsani-box, unsani-box * { color: red !important; font-family: "Comic Sans MS" !important; display: none !important; }
+  .spacer { height: 70vh; }
+</style>
+</head>
+<body>
+  <h1>UnsaNi test page</h1>
+  <p class="note">Select (double-click or drag) 1 to 3 words. The box should open below them.</p>
+
+  <h2>1. Normal text: the box should open</h2>
+  <p>When you summarize a dataset, the mean and the median are two common ways to describe its center. An outlier can change the mean a lot, but the median usually stays almost the same. Analysts often check for heteroscedasticity before they trust a regression model.</p>
+  <p class="right">A word at the right edge: variance</p>
+
+  <h2>2. Too many words: no box</h2>
+  <p>Try selecting four or more words, like "the middle value after sorting". Numbers like 2024 or 3.5 should also be ignored.</p>
+
+  <h2>3. Fields: no box</h2>
+  <label>Text box <input type="text" value="Select a word in this text box"></label>
+  <label>Password <input type="password" value="secretpassword"></label>
+  <label>Text area <textarea rows="2">Select a word in this text area</textarea></label>
+  <div contenteditable="true">This is an editable area. Selecting a word here should not open the box.</div>
+
+  <h2>4. Scrolling box: the box should follow the word</h2>
+  <div class="scroller">
+    <p>Scroll this area after you select a word. A histogram shows how often values appear. A scatter plot shows the relationship between two variables.</p>
+    <p>Correlation measures how strongly two variables move together. Regression predicts one variable from another.</p>
+    <p>Sampling means choosing part of a population to study. A good sample represents the whole population.</p>
+    <p>Imputation fills in missing values. Normalization puts values on the same scale.</p>
+  </div>
+
+  <div class="spacer"></div>
+  <h2>5. Near the bottom: the box should open above the word</h2>
+  <p>Scroll so this line is at the bottom of the window, then select: aggregation</p>
+  <div class="spacer"></div>
+</body>
+</html>
