@@ -113,7 +113,19 @@ const UNSANI_CSS = `
 button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 /* 3. meaning */
-.un-meaning { margin: 12px 0 0; font-size: 18px; line-height: 1.5; }
+.un-meaning { margin: 12px 0 0; font-size: 18px; line-height: 1.5; overflow-wrap: anywhere; }
+.un-list { list-style: none; margin: 0; padding: 0; }
+.un-list.many .un-meaning { margin-top: 10px; font-size: 16px; }
+.un-section .un-meaning { margin-top: 6px; }
+.un-main { margin: 0; padding: 0; font-size: 17px; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
+.un-more {
+  margin: 8px 0 0 -8px; padding: 4px 8px;
+  border: 0; border-radius: 8px; background: transparent; color: var(--accent);
+  font: inherit; font-weight: 600; cursor: pointer;
+}
+.un-more:hover { background: var(--soft); }
+.un-sound-note { flex-basis: 100%; margin: 0; color: var(--muted); }
+.un-sound-note:empty { display: none; }
 
 /* 4. translations */
 .un-section { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--divider); }
@@ -123,6 +135,7 @@ button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .un-none { color: var(--muted); font-style: italic; }
 
 /* 5. similar words */
+.un-section > .un-label:first-child { margin-top: 0; }
 .un-label { margin: 12px 0 6px; font-weight: 600; color: var(--muted); }
 .un-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .un-chips li {
@@ -156,6 +169,7 @@ button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 }
 .un-msg-title { margin: 4px 0 0; font-size: 18px; font-weight: 600; line-height: 1.4; }
 .un-msg-text { margin: 4px 0 0; color: var(--muted); }
+.un-retry { margin-top: 14px; }
 
 @media (prefers-reduced-motion: reduce) {
   .un-box, .sk { animation: none; }
